@@ -36,6 +36,16 @@ export class NavbarUsuarioComponent implements OnInit, OnDestroy {
 
   hasNotifications = false;
   unreadCount = 0;
+  get rolActual(): 'bibliotecario' | 'usuario' | 'lector' {
+    const id = Number(this.user?.idTipoUsr ?? 3);
+    if (id === 1) return 'bibliotecario';
+    if (id === 2) return 'usuario';
+    return 'lector';
+  }
+
+  puedeVerPrestamosYReservas(): boolean {
+    return this.rolActual === 'bibliotecario' || this.rolActual === 'usuario';
+  }
 
   private timeSub?: Subscription;
   private notifStateSub?: Subscription;
@@ -61,7 +71,6 @@ export class NavbarUsuarioComponent implements OnInit, OnDestroy {
       this.user = null;
     }
 
-    // Reloj en vivo
     this.ngZone.runOutsideAngular(() => {
       this.timeSub = interval(1000).subscribe(() => {
         const now = new Date();
@@ -77,13 +86,11 @@ export class NavbarUsuarioComponent implements OnInit, OnDestroy {
       });
     });
 
-    // Escuchar estado global de notificaciones (por si otro componente lo actualiza)
     this.notifStateSub = this.notif.hayNotificaciones$.subscribe(flag => {
       this.hasNotifications = flag;
       this.cd.markForCheck();
     });
 
-    // Polling propio del navbar (independiente de otras vistas)
     if (this.user?.idUsr) {
       this.startNotifPolling();
     }
@@ -95,7 +102,6 @@ export class NavbarUsuarioComponent implements OnInit, OnDestroy {
     this.notifPollSub?.unsubscribe();
   }
 
-  // ----- Notificaciones -----
   private startNotifPolling(): void {
     this.ngZone.runOutsideAngular(() => {
       // primera consulta inmediata
@@ -111,28 +117,33 @@ export class NavbarUsuarioComponent implements OnInit, OnDestroy {
 
     this.api.getPrestamos().subscribe({
       next: (res: any) => {
-        if (res?.estatus !== 1) {
-          this.setNotifState(0);
-          return;
+        let countPrestamos = 0;
+        if (res?.estatus === 1 && Array.isArray(res.data)) {
+          const userLoans = res.data.filter((p: any) => p.idUsuario === id && p.devuelto === 0);
+          const hoy = new Date();
+          countPrestamos = userLoans.filter((p: any) => {
+            const fechaEntrega = new Date(p.fechaEntrega);
+            const diasRestantes = Math.ceil((fechaEntrega.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
+            const tieneMulta = (p.multa ?? 0) > 0;
+            return diasRestantes <= 2 || tieneMulta;
+          }).length;
         }
 
-        const all = res.data || [];
-        const userLoans = all.filter((p: any) => p.idUsuario === id && p.devuelto === 0);
-
-        const hoy = new Date();
-        const relevantes = userLoans.filter((p: any) => {
-          const fechaEntrega = new Date(p.fechaEntrega);
-          const diasRestantes = Math.ceil((fechaEntrega.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
-          const tieneMulta = (p.multa ?? 0) > 0;
-          // criterio: faltan ≤ 2 días, ya venció, o tiene multa
-          return diasRestantes <= 31 || tieneMulta;
+        // Consultar también notificaciones de reservas devueltas
+        this.api.getNotificaciones().subscribe({
+          next: (notifRes: any) => {
+            const noLeidas = (notifRes?.estatus === 1 && Array.isArray(notifRes.data))
+              ? notifRes.data.filter((n: any) => !n.leida).length
+              : 0;
+            this.setNotifState(countPrestamos + noLeidas);
+          },
+          error: () => this.setNotifState(countPrestamos)
         });
-
-        this.setNotifState(relevantes.length);
       },
       error: () => this.setNotifState(0)
     });
   }
+
 
   private setNotifState(count: number): void {
     this.unreadCount = count;
@@ -142,7 +153,6 @@ export class NavbarUsuarioComponent implements OnInit, OnDestroy {
     this.ngZone.run(() => this.cd.markForCheck());
   }
 
-  // ----- Logout -----
   logout(): void {
     this.logoutInProgress = true;
 
@@ -174,7 +184,6 @@ export class NavbarUsuarioComponent implements OnInit, OnDestroy {
     });
   }
 
-  // (Opcional) helpers de rutas admin que ya tenías
   esRutaLibroActiva(): boolean {
     return this.router.url.includes('/admin/lista-libros') ||
            this.router.url.includes('/admin/libro') ||

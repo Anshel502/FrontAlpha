@@ -1,7 +1,7 @@
-import { Injectable } from '@angular/core';
+﻿import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders  } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
-import { Ciudad, Municipio, LibroReco, LibroDetalle } from '../../models/alphaSystem.models';
+import {  Municipio, LibroReco, LibroDetalle } from '../../models/alphaSystem.models';
 import { Genero } from '../../models/alphaSystem.models';
 
 @Injectable({
@@ -14,7 +14,7 @@ export class ApiService {
   constructor(private http: HttpClient) {}
 
   private getAuthHeaders(): HttpHeaders {
-    const token = localStorage.getItem('token') || '';
+    const token = (localStorage.getItem('accessToken') || localStorage.getItem('token')) || '';
     return new HttpHeaders({
       Authorization: `Bearer ${token}`
     });
@@ -254,6 +254,71 @@ getLibroCompleto(titulo: string, autor: string): Observable<any> {
       map(res => res.ok ? res.data : null)
     );
 }
+  getRolActual(): 'bibliotecario' | 'usuario' | 'lector' {
+    const raw = localStorage.getItem('userData');
+    if (!raw) return 'lector';
+    try {
+      const user = JSON.parse(raw);
+      const idTipo = Number(user?.idTipoUsr ?? 3);
+      if (idTipo === 1) return 'bibliotecario';
+      if (idTipo === 2) return 'usuario';
+      return 'lector';
+    } catch {
+      return 'lector';
+    }
+  }
+
+  tieneRol(roles: Array<'bibliotecario' | 'usuario' | 'lector'>): boolean {
+    return roles.includes(this.getRolActual());
+  }
+
+  getReservas(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/reservas`);
+  }
+
+  crearReserva(idLibro: string): Observable<any> {
+    return this.http.post(`${this.baseUrl}/reservas`, { idLibro });
+  }
+
+  cancelarReserva(idReserva: number): Observable<any> {
+    return this.http.put(`${this.baseUrl}/reservas/${idReserva}/cancelar`, {});
+  }
+
+  getNotificaciones(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/notificaciones`);
+  }
+
+  marcarNotificacionLeida(idNotificacion: number): Observable<any> {
+    return this.http.put(`${this.baseUrl}/notificaciones/${idNotificacion}/leer`, {});
+  }
+
+  getDashboardEstadisticas(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/dashboard/estadisticas`);
+  }
+
+  exportarDashboardExcel(): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/dashboard/exportar-excel`, { responseType: 'blob' });
+  }
+
+  exportarDashboardPdf(): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/dashboard/exportar-pdf`, { responseType: 'blob' });
+  }
+
+  getResenasLibro(isbn: string): Observable<any> {
+    return this.http.get(`${this.baseUrl}/libros/${isbn}/resenas`);
+  }
+
+  guardarResena(isbn: string, calificacion: number, comentario: string): Observable<any> {
+    return this.http.post(`${this.baseUrl}/libros/${isbn}/resenas`, { calificacion, comentario });
+  }
+
+  eliminarResena(idResena: number): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/resenas/${idResena}`);
+  }
+
+  getMiHistorial(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/mi-historial`);
+  }
 
 }
 

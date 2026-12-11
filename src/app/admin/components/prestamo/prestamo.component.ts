@@ -224,8 +224,8 @@
 //     /*const data = {
 //       idUsuario:      this.usuario.idUsr,
 //       idLibro:        this.libro.isbn,
-//       fechaPrestamo:  "2025-05-01",
-//       fechaEntrega:   "2025-05-15"
+//       fechaPrestamo:  new Date().toISOString().split('T')[0],
+//       fechaEntrega:   this.fechaEntrega
 //     };*/
 
 //     console.log('>>> Datos a enviar al crear préstamo:', data);
@@ -470,8 +470,8 @@ export class PrestamoComponent implements OnInit {
     const data = {
       idUsuario:      this.usuario.idUsr,
       idLibro:        this.libro.isbn,
-      fechaPrestamo:  "2025-05-01",
-      fechaEntrega:   "2025-05-15"
+      fechaPrestamo:  new Date().toISOString().split('T')[0],
+      fechaEntrega:   this.fechaEntrega
     };
 
     this.api.createPrestamo(data).subscribe({

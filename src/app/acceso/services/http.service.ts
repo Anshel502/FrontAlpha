@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+﻿import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
@@ -30,11 +30,11 @@ export class HttpLaravelService {
   }
 
   getAuthHeaders(): HttpHeaders {
-    const token = localStorage.getItem('token');
+    const token = (localStorage.getItem('accessToken') || localStorage.getItem('token'));
     return new HttpHeaders({ Authorization: `Bearer ${token}` });
   }
 
   isLoggedIn(): boolean {
-    return !!localStorage.getItem('token');
+    return !!(localStorage.getItem('accessToken') || localStorage.getItem('token'));
   }
 } 

@@ -2,60 +2,166 @@
 
 <div class="contenedor-principal">
   <div class="tarjeta">
-    <div class="encabezado">
-      <h2 class="titulo-seccion">HISTORIAL DE PRÉSTAMOS</h2>
 
-      <div class="buscador">
-        <span class="pi pi-search"></span>
-        <input
-          pInputText
-          type="text"
-          placeholder="Buscar por título o autor"
-          [(ngModel)]="busqueda"
-          maxlength="80"
-          aria-label="Buscar libros prestados"
-        />
+    <div *ngIf="notificacionesNoLeidas.length > 0"
+         style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 8px; margin-bottom: 18px; color: #78350f;">
+      <strong style="display: block; margin-bottom: 6px;">Notificaciones de disponibilidad:</strong>
+      <div *ngFor="let n of notificacionesNoLeidas"
+           style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0;">
+        <span>{{ n.mensaje }}</span>
+        <button (click)="marcarNotificacionLeida(n.idNotificacion)"
+                style="background: #d97706; color: #fff; border: none; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 0.8rem;">
+          Entendido
+        </button>
       </div>
     </div>
 
-    <!-- Skeleton -->
-    <div class="libros-grid" *ngIf="loading">
-      <div class="libro-card skeleton" *ngFor="let i of [1,2,3,4,5,6,7,8]">
-        <div class="imagen-wrapper shimmer"></div>
-        <div class="contenido">
-          <div class="linea shimmer"></div>
-          <div class="linea corto shimmer"></div>
-        </div>
-      </div>
+    <div style="display: flex; gap: 10px; margin-bottom: 16px;">
+      <button (click)="tabActiva = 'historial'"
+              [style.background]="tabActiva === 'historial' ? '#1e3a8a' : '#e2e8f0'"
+              [style.color]="tabActiva === 'historial' ? '#fff' : '#1e293b'"
+              style="border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;">
+        Mi Historial y Reseñas ({{ historialLibros.length }})
+      </button>
+      <button (click)="tabActiva = 'reservas'"
+              [style.background]="tabActiva === 'reservas' ? '#1e3a8a' : '#e2e8f0'"
+              [style.color]="tabActiva === 'reservas' ? '#fff' : '#1e293b'"
+              style="border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;">
+        Mis Reservas ({{ reservas.length }})
+      </button>
     </div>
 
-    <!-- Vacío -->
-    <div class="vacio" *ngIf="!loading && librosFiltrados.length === 0">
-      <img src="assets/book_icon.png" alt="" />
-      <p>No tienes libros en tu historial con ese criterio.</p>
-    </div>
+    <ng-container *ngIf="tabActiva === 'historial'">
+      <div class="encabezado">
+        <h2 class="titulo-seccion">HISTORIAL DE PRÉSTAMOS Y RESEÑAS</h2>
 
-    <!-- Grid -->
-    <div class="libros-grid" *ngIf="!loading && librosFiltrados.length > 0">
-      <div class="libro-card" *ngFor="let libro of librosFiltrados">
-        <div class="imagen-wrapper">
-          <img
-            [src]="coverUrl(libro.fotoUsr)"
-            (error)="replaceWithFallback($event)"
-            [alt]="libro.titulo || 'Portada del libro'"
-            loading="lazy"
-            decoding="async"
-            width="240"
-            height="360"
-            referrerpolicy="no-referrer"
+        <div class="buscador">
+          <span class="pi pi-search"></span>
+          <input
+            pInputText
+            type="text"
+            placeholder="Buscar por título o autor"
+            [(ngModel)]="busqueda"
+            maxlength="80"
+            aria-label="Buscar libros prestados"
           />
         </div>
+      </div>
 
-        <div class="contenido">
-          <h3 class="titulo" [title]="libro.titulo">{{ libro.titulo }}</h3>
-          <p class="autor" [title]="libro.autor">{{ libro.autor }}</p>
+      <div *ngIf="libroSeleccionado"
+           style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <h3 style="margin: 0; color: #0f172a;">Reseñar: {{ libroSeleccionado.titulo }}</h3>
+          <button (click)="cerrarResena()" style="background: transparent; border: none; font-size: 1.2rem; cursor: pointer;">✕</button>
+        </div>
+
+        <div style="margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+          <span style="font-weight: 600; color: #334155;">Calificación:</span>
+          <button *ngFor="let s of [1,2,3,4,5]"
+                  type="button"
+                  (click)="calificacionForm = s"
+                  [style.color]="s <= calificacionForm ? '#f59e0b' : '#cbd5e1'"
+                  style="background: transparent; border: none; font-size: 1.6rem; cursor: pointer; padding: 0 2px;">
+            ★
+          </button>
+        </div>
+
+        <textarea rows="3"
+                  [(ngModel)]="comentarioForm"
+                  placeholder="Comparte qué te pareció este libro..."
+                  style="width: 100%; border: 1px solid #94a3b8; border-radius: 8px; padding: 10px; margin-bottom: 10px;">
+        </textarea>
+
+        <div style="display: flex; gap: 10px;">
+          <button (click)="guardarResena()"
+                  [disabled]="guardandoResena || !comentarioForm.trim()"
+                  style="background: #2563eb; color: #fff; border: none; padding: 8px 18px; border-radius: 8px; font-weight: 600; cursor: pointer;">
+            {{ guardandoResena ? 'Guardando...' : 'Guardar reseña' }}
+          </button>
+          <button (click)="cerrarResena()"
+                  style="background: #e2e8f0; color: #334155; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer;">
+            Cancelar
+          </button>
         </div>
       </div>
-    </div>
+
+      <!-- Skeleton -->
+      <div class="libros-grid" *ngIf="loading">
+        <div class="libro-card skeleton" *ngFor="let i of [1,2,3,4]">
+          <div class="imagen-wrapper shimmer"></div>
+          <div class="contenido">
+            <div class="linea shimmer"></div>
+            <div class="linea corto shimmer"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vacio" *ngIf="!loading && librosFiltrados.length === 0">
+        <img src="assets/book_icon.png" alt="" />
+        <p>No tienes libros en tu historial con ese criterio.</p>
+      </div>
+
+      <div class="libros-grid" *ngIf="!loading && librosFiltrados.length > 0">
+        <div class="libro-card" *ngFor="let libro of librosFiltrados">
+          <div class="imagen-wrapper">
+            <img
+              [src]="coverUrl(libro.fotoUsr)"
+              (error)="replaceWithFallback($event)"
+              [alt]="libro.titulo || 'Portada del libro'"
+              loading="lazy"
+              decoding="async"
+              width="240"
+              height="360"
+            />
+          </div>
+
+          <div class="contenido">
+            <h3 class="titulo" [title]="libro.titulo">{{ libro.titulo }}</h3>
+            <p class="autor" [title]="libro.autor">{{ libro.autor }}</p>
+
+            <div *ngIf="libro.mi_resena" style="margin: 6px 0; font-size: 0.85rem; color: #d97706;">
+              Tu calificación: {{ '★'.repeat(libro.mi_resena.calificacion) }}{{ '☆'.repeat(5 - libro.mi_resena.calificacion) }}
+            </div>
+
+            <button (click)="abrirResena(libro)"
+                    style="margin-top: 8px; width: 100%; background: #1e3a8a; color: #fff; border: none; padding: 7px 10px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+              {{ libro.mi_resena ? 'Editar reseña' : 'Calificar y reseñar' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="tabActiva === 'reservas'">
+      <div class="encabezado">
+        <h2 class="titulo-seccion">MIS RESERVAS DE LIBROS</h2>
+      </div>
+
+      <div class="vacio" *ngIf="reservas.length === 0">
+        <img src="assets/book_icon.png" alt="" />
+        <p>No tienes reservas registradas actualmente.</p>
+      </div>
+
+      <div *ngIf="reservas.length > 0" style="display: flex; flex-direction: column; gap: 12px;">
+        <div *ngFor="let r of reservas"
+             style="display: flex; justify-content: space-between; align-items: center; padding: 14px; border: 1px solid #cbd5e1; border-radius: 10px;">
+          <div>
+            <strong style="font-size: 1rem;">{{ r.libro?.titulo || r.idLibro }}</strong>
+            <div style="font-size: 0.85rem; color: #475569;">Autor: {{ r.libro?.autor }}</div>
+            <span [style.background]="r.estado === 'notificada' ? '#dcfce7' : '#fef3c7'"
+                  [style.color]="r.estado === 'notificada' ? '#166534' : '#92400e'"
+                  style="display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">
+              Estado: {{ r.estado | uppercase }}
+            </span>
+          </div>
+
+          <button *ngIf="r.estado === 'pendiente' || r.estado === 'notificada'"
+                  (click)="cancelarReserva(r.idReserva)"
+                  style="background: #dc2626; color: #fff; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer;">
+            Cancelar reserva
+          </button>
+        </div>
+      </div>
+    </ng-container>
   </div>
 </div>

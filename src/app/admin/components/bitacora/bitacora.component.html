@@ -1,0 +1,99 @@
+<p-toast position="top-right"></p-toast>
+
+<div class="p-6 bg-white rounded-xl shadow-md">
+  <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+    <div>
+      <h2 class="text-2xl font-bold text-gray-800">Bitácora de Auditoría</h2>
+      <p class="text-sm text-gray-500">
+        Historial de creación, edición y eliminación de libros, usuarios, préstamos y cobro de multas.
+      </p>
+    </div>
+    <button
+      pButton
+      type="button"
+      label="Actualizar"
+      icon="pi pi-refresh"
+      (click)="cargarBitacora()"
+      [disabled]="cargando"
+    ></button>
+  </div>
+
+  <!-- Filtros -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+    <p-dropdown
+      [options]="modulos"
+      [(ngModel)]="filtroModulo"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Filtrar por módulo"
+      (onChange)="cargarBitacora()"
+      styleClass="w-full"
+    ></p-dropdown>
+
+    <p-dropdown
+      [options]="acciones"
+      [(ngModel)]="filtroAccion"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Filtrar por acción"
+      (onChange)="cargarBitacora()"
+      styleClass="w-full"
+    ></p-dropdown>
+
+    <input
+      pInputText
+      type="text"
+      [(ngModel)]="textoBusqueda"
+      (input)="aplicarBusqueda()"
+      placeholder="Buscar por usuario, ISBN, ID o detalle..."
+      class="w-full"
+    />
+  </div>
+
+  <!-- Tabla de auditoría -->
+  <p-table
+    [value]="registrosFiltrados"
+    [paginator]="true"
+    [rows]="10"
+    [rowsPerPageOptions]="[10, 25, 50]"
+    [loading]="cargando"
+    [tableStyle]="{ 'min-width': '55rem' }"
+    responsiveLayout="scroll"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th>ID</th>
+        <th>Fecha y Hora</th>
+        <th>Responsable</th>
+        <th>Módulo</th>
+        <th>Acción</th>
+        <th>Ref. ID</th>
+        <th>Detalle</th>
+        <th>IP</th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-r>
+      <tr>
+        <td>#{{ r.idBitacora }}</td>
+        <td>{{ r.created_at | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+        <td class="font-medium">{{ r.usuario_nombre }}</td>
+        <td>{{ r.modulo }}</td>
+        <td>
+          <p-tag [value]="r.accion" [severity]="getSeverity(r.accion)"></p-tag>
+        </td>
+        <td>{{ r.registro_id || '-' }}</td>
+        <td>{{ r.detalle }}</td>
+        <td class="text-xs text-gray-500">{{ r.ip || '-' }}</td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="8" class="text-center py-6 text-gray-500">
+          No hay movimientos registrados en la bitácora con los filtros seleccionados.
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

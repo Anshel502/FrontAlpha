@@ -2,33 +2,70 @@
 
 <div class="contenedor-principal">
   <div class="tarjeta">
+    <div class="notificaciones-container">
+      <h2 class="titulo">CENTRO DE NOTIFICACIONES</h2>
 
-<div class="notificaciones-container">
-  <h2 class="titulo">NOTIFICACIONES DE ENTREGA</h2>
+      <div class="notificaciones-scroll">
+        <!-- 1. Avisos de disponibilidad por libros apartados (Requerimiento 2) -->
+        <div
+          *ngFor="let r of notificacionesReservas"
+          class="notificacion-card"
+          [style.borderLeft]="!r.leida ? '5px solid #16a34a' : '5px solid #94a3b8'"
+          [style.opacity]="r.leida ? '0.7' : '1'"
+        >
+          <div class="contenido" style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+            <div>
+              <h3 style="color: #15803d; margin-bottom: 4px;">
+                {{ !r.leida ? '¡Libro apartado disponible!' : 'Aviso de reserva (Leído)' }}
+              </h3>
+              <p style="margin: 0 0 4px;">{{ r.mensaje }}</p>
+              <small *ngIf="r.created_at">{{ r.created_at | date:'dd/MM/yyyy HH:mm' }}</small>
+            </div>
 
-  <div class="notificaciones-scroll">
-    <div *ngFor="let n of notificaciones" class="notificacion-card" [ngClass]="{
-      'peligro': n.diasRestantes <= 0,
-      'advertencia': n.diasRestantes <= 2 && n.diasRestantes > 0
-    }">
-      <div class="contenido">
-        <h3>{{ n.titulo }}</h3>
-        <p *ngIf="n.diasRestantes > 0">Te quedan <strong>{{ n.diasRestantes }}</strong> días para entregar.</p>
-        <p *ngIf="n.diasRestantes === 0">¡Último día para entregar!</p>
-        <p *ngIf="n.diasRestantes < 0">Este libro ya venció hace {{ -n.diasRestantes }} días.</p>
-        <small>Fecha límite: {{ n.fechaEntrega }}</small>
+            <button
+              *ngIf="!r.leida"
+              type="button"
+              (click)="marcarComoLeida(r.idNotificacion)"
+              style="background: #16a34a; color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font-weight: 600; cursor: pointer; white-space: nowrap;"
+            >
+              Marcar como leída
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Notificaciones de fechas límite de entrega -->
+        <div
+          *ngFor="let n of notificacionesEntrega"
+          class="notificacion-card"
+          [ngClass]="{
+            'peligro': n.diasRestantes <= 0,
+            'advertencia': n.diasRestantes <= 2 && n.diasRestantes > 0
+          }"
+        >
+          <div class="contenido">
+            <h3>{{ n.titulo }}</h3>
+            <p *ngIf="n.diasRestantes > 0">Te quedan <strong>{{ n.diasRestantes }}</strong> días para entregar.</p>
+            <p *ngIf="n.diasRestantes === 0">¡Último día para entregar!</p>
+            <p *ngIf="n.diasRestantes < 0">Este libro ya venció hace {{ -n.diasRestantes }} días.</p>
+            <small>Fecha límite: {{ n.fechaEntrega }}</small>
+          </div>
+        </div>
+
+        <!-- Estado vacío -->
+        <div
+          *ngIf="notificacionesReservas.length === 0 && notificacionesEntrega.length === 0"
+          style="text-align: center; padding: 30px 16px; opacity: 0.75;"
+        >
+          <p>No tienes notificaciones pendientes por el momento.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mascota">
+      <img [src]="getMascotaUrl(numeroDeLibrosLeidos)" alt="Mascota animada" />
+      <div class="dialogo-retro">
+        <p>¡Revisa tus avisos y entregas!</p>
       </div>
     </div>
   </div>
 </div>
-
- <div class="mascota">
-      <img [src]="getMascotaUrl(numeroDeLibrosLeidos)" alt="Mascota animada" />
-        <div class="dialogo-retro">
-    <p>¡Checa y entrega!</p>
-  </div>
-    </div>
-
-</div>
-</div>
-

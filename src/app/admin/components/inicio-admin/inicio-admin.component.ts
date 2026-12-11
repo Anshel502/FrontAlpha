@@ -4,7 +4,6 @@ import { LocalstorageService } from '../../../localstorage.service';
 import { Prestamo } from '../../../../models/alphaSystem.models';
 import {
   trigger,
-  state,
   style,
   animate,
   transition
@@ -12,7 +11,7 @@ import {
 import { AnimationOptions } from 'ngx-lottie';
 import { Usuario } from '../../../../models/alphaSystem.models';
 import { Libro } from '../../../../models/alphaSystem.models';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { MessageService } from 'primeng/api';
 import { Router } from '@angular/router';
 
 interface PrestamoWithRelations extends Prestamo {
@@ -84,6 +83,13 @@ export class InicioAdminComponent implements OnInit {
   isLoadingMetrics = true;
   isLoadingPrestamosList = true;
 
+
+    prestamosPorMes: { mes: string; total: number }[] = [];
+  librosMasPrestados: { isbn: string; titulo: string; autor: string; total_prestamos: number }[] = [];
+  usuariosConMasMultas: { idUsr: number; nombre: string; correoUsr: string; cantidad_multas: number; total_multa: number }[] = [];
+  exportando = false;
+
+
   pendingPrestamos: PrestamoWithRelations[] = [];
   debtPrestamos: PrestamoWithRelations[] = [];
 
@@ -113,6 +119,8 @@ export class InicioAdminComponent implements OnInit {
     this.obtenerLibros();
     this.loadMetrics(); 
     this.loadPrestamosList();
+    this.loadDashboardStats();
+
   }
 
   private loadUser(): void {
@@ -223,6 +231,55 @@ goToPrestamo(id: number): void {
   const v = p?.devuelto;
   return v === true || v === 1 || v === '1';
 }
-  
+    loadDashboardStats(): void {
+    this.api.getDashboardEstadisticas().subscribe({
+      next: (res: any) => {
+        if (res.estatus === 1 && res.data) {
+          this.prestamosPorMes = res.data.prestamosPorMes ?? [];
+          this.librosMasPrestados = res.data.librosMasPrestados ?? [];
+          this.usuariosConMasMultas = res.data.usuariosConMasMultas ?? [];
+        }
+      },
+      error: (err) => console.error('Error cargando estadísticas:', err)
+    });
+  }
+
+  descargarExcel(): void {
+    this.exportando = true;
+    this.api.exportarDashboardExcel().subscribe({
+      next: (blob) => {
+        this.descargarArchivo(blob, 'estadisticas_alpha_system.csv');
+        this.exportando = false;
+      },
+      error: () => {
+        this.msg.add({ severity: 'error', summary: 'Error', detail: 'No se pudo exportar Excel' });
+        this.exportando = false;
+      }
+    });
+  }
+
+  descargarPdf(): void {
+    this.exportando = true;
+    this.api.exportarDashboardPdf().subscribe({
+      next: (blob) => {
+        this.descargarArchivo(blob, 'estadisticas_alpha_system.pdf');
+        this.exportando = false;
+      },
+      error: () => {
+        this.msg.add({ severity: 'error', summary: 'Error', detail: 'No se pudo exportar PDF' });
+        this.exportando = false;
+      }
+    });
+  }
+
+  private descargarArchivo(blob: Blob, nombre: string): void {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nombre;
+    a.click();
+    window.URL.revokeObjectURL(url);
+  }
+
   }
   

@@ -1,11 +1,9 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import path from 'path';
 import { NavbarComponent } from './components/navbar/navbar.component';
 import { CrearUsuarioComponent } from './components/crear-usuario/crear-usuario.component';
 import { ListaUsuariosComponent } from './components/lista-usuarios/lista-usuarios.component';
-import { PerfilComponent } from './components/perfil/perfil.component';
-import { InicioComponent } from './components/inicio/inicio.component';
+
 import { FutureComponent } from './components/future/future.component';
 import { CrearLibroComponent } from './components/crear-libro/crear-libro.component';
 import { ListaLibrosComponent } from './components/lista-libros/lista-libros.component';
@@ -13,6 +11,7 @@ import { PrestamoComponent } from './components/prestamo/prestamo.component';
 import { ListaPrestamosComponent } from './components/lista-prestamos/lista-prestamos.component';
 import { ListaPrestamosDetallesComponent } from './components/lista-prestamos-detalles/lista-prestamos-detalles.component';
 import { InicioAdminComponent } from './components/inicio-admin/inicio-admin.component';
+import { BitacoraComponent } from './components/bitacora/bitacora.component';
 
 
 const routes: Routes = [
@@ -64,10 +63,16 @@ const routes: Routes = [
         path: 'inicio',
         component: InicioAdminComponent
       },
+        {
+  path: 'bitacora',
+  component: BitacoraComponent
+},
       {
         path: '**',
         redirectTo: 'inicio'
-      }
+      },
+    
+  
     ]
   },
   {

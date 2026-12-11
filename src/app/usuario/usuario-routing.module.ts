@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
+import { authGuard } from '../auth.guard';
 
 import { NavbarUsuarioComponent } from './components/navbar-usuario/navbar-usuario.component';
 import { PerfilUsuarioComponent } from './components/perfil-usuario/perfil-usuario.component';
@@ -16,12 +17,27 @@ const routes: Routes = [
         component: PerfilUsuarioComponent
       },
       {
+        path: 'historial',
+        component: PrestamosComponent,
+        canActivate: [authGuard],
+        data: { roles: [2] }
+      },
+      {
+        path: 'notificaciones',
+        component: ListaLibrosComponent,
+        canActivate: [authGuard],
+        data: { roles: [2] }
+      },
+      // Alias de compatibilidad con rutas anteriores
+      {
         path: 'prestamos',
-        component: PrestamosComponent
+        redirectTo: 'historial',
+        pathMatch: 'full'
       },
       {
         path: 'libros',
-        component: ListaLibrosComponent
+        redirectTo: 'notificaciones',
+        pathMatch: 'full'
       },
       {
         path: '**',

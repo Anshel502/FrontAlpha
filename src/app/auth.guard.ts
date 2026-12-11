@@ -1,35 +1,37 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router, UrlTree } from '@angular/router';
-import { LocalstorageService } from './localstorage.service';
+import { CanActivateFn, Router } from '@angular/router';
 
-export const authGuard: CanActivateFn = (route, state): boolean | UrlTree => {
-  const ls = inject(LocalstorageService);
+export const authGuard: CanActivateFn = (route) => {
   const router = inject(Router);
+  if (typeof window === 'undefined') {
+    return true;
+  }
 
-  const token = ls.getItem('accessToken');
-  const userDataStr = ls.getItem('userData');
+  const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
+  const rawUser = localStorage.getItem('userData');
 
-  if (!token || !userDataStr) {
-    return router.parseUrl('/login');
+  if (!token || !rawUser) {
+    router.navigate(['/login']);
+    return false;
   }
 
   let user: any;
   try {
-    user = JSON.parse(userDataStr);
-  } catch (e) {
-    console.error('Error al parsear userData', e);
-    return router.parseUrl('/login');
+    user = JSON.parse(rawUser);
+  } catch {
+    router.navigate(['/login']);
+    return false;
   }
 
+  const rolesPermitidos = route.data?.['roles'] as number[] | undefined;
+  const idTipoUsr = Number(user?.idTipoUsr ?? 3);
 
-
-  const allowedRoles: number[] = route.data['roles'] || [];
-
-  if (allowedRoles.length > 0 && !allowedRoles.includes(user.idTipoUsr)) {
-    console.warn(`Acceso denegado para el rol ${user.idTipoUsr}`);
-    return router.parseUrl('/denegado');
+  if (rolesPermitidos && rolesPermitidos.length > 0 && !rolesPermitidos.includes(idTipoUsr)) {
+    if (idTipoUsr === 1) router.navigate(['/admin']);
+    else if (idTipoUsr === 2) router.navigate(['/usuario']);
+    else router.navigate(['/']);
+    return false;
   }
 
-  // ✔️ Acceso permitido
   return true;
 };

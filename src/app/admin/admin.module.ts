@@ -52,6 +52,7 @@ import { InicioAdminComponent } from './components/inicio-admin/inicio-admin.com
 import { TableModule } from 'primeng/table';
 import { PasswordModule } from 'primeng/password';
 import { SpeedDialModule } from 'primeng/speeddial';
+import { BitacoraComponent } from './components/bitacora/bitacora.component';
 
 @NgModule({
     declarations: [
@@ -68,6 +69,7 @@ import { SpeedDialModule } from 'primeng/speeddial';
       ListaPrestamosComponent,
       ListaPrestamosDetallesComponent,
       InicioAdminComponent,
+      BitacoraComponent
     ],
     imports: [
       SpeedDialModule,

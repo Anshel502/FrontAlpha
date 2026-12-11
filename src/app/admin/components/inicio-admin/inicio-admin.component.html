@@ -1,98 +1,5 @@
 <p-toast position="top-right"></p-toast>
 
-<!-- 
-<div class="body">
-    <div class="titulo">
-            <span class="tit">BIENVENIDO</span>
-    </div>
-    <div class="contenido">
-
-        
-        <div class="usuario">
-            <div class="imagen">
-                <img [src]="profileImage" alt="Perfil" />
-            </div>
-            <div class="detalles">
-                <div class="nombre">
-                    <span>{{ fullName }}</span>
-                </div>
-                <div class="rol">
-                    <span>
-                        Administrador
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <div class="pendientes">
-            <div class="prestamos">
-                <div class="titulo">
-                    <span>Préstamos Pendientes</span>
-                </div>
-                <div class="lista">
-                    <p-scrollpanel [style]="{ width: '100%', height: '187px' }">
-                        <ng-container *ngIf="pendingPrestamos.length; else noPendientes">
-                        <div *ngFor="let p of pendingPrestamos" class="item">
-                            <div id="usuario" class="flex items-center justify-between cursor-pointer" [routerLink]="['/admin/detalles-prestamo/', p.idPrestamo]">
-                            <div>
-                                <div class="font-medium">
-                                {{ p.usuario.nombreUsr }} {{ p.usuario.apellidoP }}
-                                </div>
-                                <div id="adentro" class="con">
-                                    <small>Libro: {{ p.libro.titulo }}</small><br />
-                                    <small>
-                                    Desde: {{ p.fechaPrestamo | date:'dd/MM/yyyy' }}
-                                    </small>
-                                </div>
-                                
-                            </div>
-                            <span class="badge text-black">#{{ p.idPrestamo }}</span>
-                            </div>
-                        </div>
-                        </ng-container>
-                        <ng-template #noPendientes>
-                        <div class="text-center text-gray-600 p-2">
-                            No hay préstamos pendientes.
-                        </div>
-                        </ng-template>
-                    </p-scrollpanel>
-                </div>
-            </div>
-            <div class="deudas">
-                <div class="titulo">
-                    <span>Deudas Pendientes</span>
-                </div>
-                <div class="lista">
-                    <p-scrollpanel [style]="{ width: '100%', height: '187px' }">
-                        <ng-container *ngIf="debtPrestamos.length; else noDeudas">
-                        <div *ngFor="let p of debtPrestamos" class="item ">
-                            <div id="usuario" class="flex items-center justify-between cursor-pointer" [routerLink]="['/admin/detalles-prestamo/', p.idPrestamo]">
-                            <div>
-                                <div class="font-medium">
-                                {{ p.usuario.nombreUsr }} {{ p.usuario.apellidoP }}
-                                </div>
-                                <div id="adentro" class="con">
-                                    <small>${{ p.multa }}</small><br />
-                                    
-                                </div>
-                                
-                            </div>
-                            <span class="badge text-black">#{{ p.idPrestamo }}</span>
-                            </div>
-                        </div>
-                        </ng-container>
-                        <ng-template #noDeudas>
-                        <div class="text-center text-gray-600 p-2">
-                            No hay deudas.
-                        </div>
-                        </ng-template>
-                    </p-scrollpanel>
-                </div>
-            </div>
-        </div>
-    </div>
-</div> -->
-
 
 <div class="contenedor">
     <div class="bienvenida" @fadeUp>
@@ -282,4 +189,62 @@
         
     </div>
 
+</div>
+
+<div class="p-6 mt-6 bg-white rounded-xl shadow-md">
+  <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+    <h2 class="text-xl font-bold text-gray-800">Estadísticas Generales y Reportes</h2>
+    <div class="flex gap-3">
+      <button (click)="descargarExcel()" [disabled]="exportando"
+        class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium shadow">
+        Exportar Excel (CSV)
+      </button>
+      <button (click)="descargarPdf()" [disabled]="exportando"
+        class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium shadow">
+        Exportar PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+    <div class="border rounded-lg p-4">
+      <h3 class="font-semibold text-gray-700 mb-3">Préstamos por Mes</h3>
+      <table class="w-full text-sm text-left">
+        <thead><tr class="border-b"><th class="py-1">Mes</th><th class="py-1">Total</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let m of prestamosPorMes" class="border-b">
+            <td class="py-1">{{ m.mes }}</td>
+            <td class="py-1 font-bold">{{ m.total }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="border rounded-lg p-4">
+      <h3 class="font-semibold text-gray-700 mb-3">Libros Más Prestados</h3>
+      <table class="w-full text-sm text-left">
+        <thead><tr class="border-b"><th class="py-1">Libro</th><th class="py-1">Veces</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let l of librosMasPrestados" class="border-b">
+            <td class="py-1">{{ l.titulo }}</td>
+            <td class="py-1 font-bold">{{ l.total_prestamos }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="border rounded-lg p-4">
+      <h3 class="font-semibold text-gray-700 mb-3">Usuarios con Más Multas</h3>
+      <table class="w-full text-sm text-left">
+        <thead><tr class="border-b"><th class="py-1">Usuario</th><th class="py-1">Deuda</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let u of usuariosConMasMultas" class="border-b">
+            <td class="py-1">{{ u.nombre }}</td>
+            <td class="py-1 font-bold text-red-600">${{ u.total_multa }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </div>

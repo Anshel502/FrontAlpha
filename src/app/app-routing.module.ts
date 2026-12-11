@@ -5,7 +5,7 @@ import { authGuard } from './auth.guard';
 const routes: Routes = [
   {
     path: 'login',
-    loadChildren: ()=>import('./acceso/login.module').then(m => m.LoginModule),
+    loadChildren: () => import('./acceso/login.module').then(m => m.LoginModule),
     data: { animation: 'LoginPage' }
   },
   {
@@ -14,16 +14,15 @@ const routes: Routes = [
     canActivate: [authGuard],
     data: { roles: [1] }
   },
-
-    {
+  {
     path: 'usuario',
     loadChildren: () => import('./usuario/usuario.module').then(m => m.UsuarioModule),
     canActivate: [authGuard],
-    data: { roles: [2] } // Protege para usuarios normales
+    data: { roles: [2, 3] } // Permite usuario (2) y lector (3)
   },
   {
     path: '',
-    loadChildren: ()=> import('./principal/principal.module').then(m=>m.PrincipalModule),
+    loadChildren: () => import('./principal/principal.module').then(m => m.PrincipalModule),
     data: { animation: 'HomePage' }
   },
   {

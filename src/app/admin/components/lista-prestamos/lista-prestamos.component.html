@@ -1,162 +1,24 @@
-<!-- <div class="body">
-  <div class="titulo">
-    <span>
-      PRÉSTAMOS
-    </span>
-  </div>
-  <div class="navbar">
-    <div class="busqueda">
-      <input
-        id="bus"
-        type="text"
-        pInputText
-        placeholder="Buscar por ID, nombre o correo"
-        [(ngModel)]="searchTerm"
-        (input)="onSearchChange($event)"
-        class="w-full"
-      />
-    </div>
-    <div class="btnBuscar">
-      <button [routerLink]="['/admin/detalles-prestamo']">
-        <span>Nuevo Préstamo</span>
-      </button>
-    </div>
-  </div>
-  <div class="lista">
-    <div class="usuarios">
-      <div class="contenido">
-        <div class="lis">
-          <p-scrollpanel [style]="{ width: '100%', height: '355px' }">
-            <ng-container *ngFor="let p of filteredPrestamos">
-              <div
-                id="usuario"
-                class=" flex items-center justify-between cursor-pointer"
-                [routerLink]="['/admin/detalles-prestamo/', p.idPrestamo]"
-              >
-                <div class="flex flex-col">
-                  <div class="flex items-center">
-                    <div class="font-medium">
-                      {{ p.usuario.nombreUsr }} {{ p.usuario.apellidoP }}
-                    </div>
-                    
-                  </div>
-                  <div class="flex items-center mt-1 ">
-                    <small class=" text-gray-600 border-r-8 border-transparent">
-                      Libro: {{ p.libro.titulo }}  
-                    </small>
-                    <small class="text-gray-600 border-r-8 border-transparent">
-                      Préstamo el dia: {{ p.fechaPrestamo | date:'dd/MM/yyyy' }}
-                    </small>
-                    <small
-                      *ngIf="p.devuelto"
-                      class=" text-gray-600"
-                    >
-                      Devolución: {{ p.fechaEntrega | date:'dd/MM/yyyy' }}
-                    </small>
-                  </div>
-                </div>
-
-                <div id="tipok" class="flex items-center gap-4">
-                  <span class="font-mono">#{{ p.idPrestamo }}</span>
-                  <span
-                    [ngClass]="
-                      p.devuelto
-                        ? 'text-green-500'
-                        : (p.multa && p.multa > 0
-                            ? 'text-red-600'
-                            : 'text-yellow-600')
-                    "
-                  >
-                    {{
-                      p.devuelto
-                        ? 'Entregado'
-                        : (p.multa && p.multa > 0
-                            ? 'Con deuda'
-                            : 'Pendiente')
-                    }}
-                  </span>
-                </div>
-
-              </div>
-            </ng-container>
-            <div
-              *ngIf="filteredPrestamos.length === 0"
-              class="text-center text-gray-600 p-4"
-            >
-              No se encontraron préstamos.
-            </div>
-
-          </p-scrollpanel>
-        </div>
-      </div>
-
-      <div class="filtros">
-        <div id="fil" class="p-m-2">
-          <div class="p-m-2 w-full">
-            <span id="tit">Filtros</span>
-
-
-
-            <div class="filtros">
-              <p-accordion class="w-full md:w-80 filters-accordion">
- 
-                <p-accordionTab>
-                  <ng-template pTemplate="header">
-                    Estado de préstamo
-                  </ng-template>
-
-
-                  <ng-template pTemplate="content">
-                <div
-                  id="opciones"
-                  *ngFor="let opt of statusOptions"
-                  class="p-field-radiobutton"
-                >
-                  <p-radioButton
-                    name="statusFilter"
-                    [value]="opt.value"
-                    [(ngModel)]="filterMode"
-                    (onClick)="applyFilters()"
-                    [inputId]="'rbStatus_' + opt.value"
-                  ></p-radioButton>
-                  <label [for]="'rbStatus_' + opt.value">{{opt.label}}</label>
-                </div>
-              </ng-template>
-
-                </p-accordionTab>
-
-                <p-accordionTab>
-          <ng-template pTemplate="header">Ordenar por fecha</ng-template>
-          <ng-template pTemplate="content">
-  <div id="opciones" *ngFor="let opt of dateSortOptions" class="p-field-radiobutton">
-    <p-radioButton
-      name="dateSort"
-      [value]="opt.value"
-      [(ngModel)]="dateSortMode"
-      (onClick)="applyFilters()"
-      [inputId]="'rbDate_' + opt.value"
-    ></p-radioButton>
-    <label 
-      [for]="'rbDate_' + opt.value" 
-      class="ml-2"
-    >
-      {{ opt.label }}
-    </label>
-  </div>
-</ng-template>
-        </p-accordionTab>
-              
-              </p-accordion>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div> -->
 <div class="body">
   <div class="titulo" @fadeUp>
     <span>PRÉSTAMOS</span>
+  </div>
+  <div
+    *ngIf="reservasActivas.length > 0"
+    style="margin: 0 1.5rem 1rem; padding: 12px 16px; border-radius: 10px; background: #fef3c7; border-left: 4px solid #d97706; color: #78350f;"
+  >
+    <strong style="display: block; margin-bottom: 6px;">
+      Libros apartados en espera ({{ reservasActivas.length }}):
+    </strong>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      <span
+        *ngFor="let r of reservasActivas"
+        style="background: #fffbeb; border: 1px solid #fcd34d; padding: 4px 10px; border-radius: 16px; font-size: 0.85rem;"
+      >
+        <strong>{{ r.libro?.titulo || r.idLibro }}</strong> —
+        {{ r.usuario?.nombreUsr }} {{ r.usuario?.apellidoP }}
+        ({{ r.estado === 'notificada' ? 'Listo para entregar' : 'En espera' }})
+      </span>
+    </div>
   </div>
 
   <div class="lista">

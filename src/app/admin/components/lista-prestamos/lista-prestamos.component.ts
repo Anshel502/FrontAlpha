@@ -1,106 +1,3 @@
-// lista-prestamos.component.ts
-// import { Component, OnInit } from '@angular/core';
-// import { MenuItem, SelectItem } from 'primeng/api';
-// import { ApiService } from '../../../services/laravel.service';
-// import { Prestamo } from '../../../../models/alphaSystem.models';
-
-// interface PrestamoWithRelations extends Prestamo {
-//   usuario: { nombreUsr: string; apellidoP: string; correoUsr: string };
-//   libro: { titulo: string };
-// }
-
-// @Component({
-//   selector: 'app-lista-prestamos',
-//   templateUrl: './lista-prestamos.component.html',
-//   styleUrls: ['./lista-prestamos.component.scss'],
-//   standalone: false,
-// })
-// export class ListaPrestamosComponent implements OnInit {
-//   prestamos: PrestamoWithRelations[] = [];
-//   filteredPrestamos: PrestamoWithRelations[] = [];
-
-//   // Filtro de estado: 'all' | 'delivered' | 'notDelivered' | 'debt'
-//   filterMode: string = 'all';
-//   searchTerm: string = '';
-//   private searchTimeout: any;
-//   dateSortMode: string = 'recent';
-
-//   // Opciones de pestañas (puedes personalizar labels)
-//   menuItems: MenuItem[] = [
-//     { label: 'Préstamos' },
-//     { label: 'Filtros' }
-//   ];
-
-//   // Para radio en filtros:
-//   statusOptions: SelectItem[] = [
-//     { label: 'Todos', value: 'all' },
-//     { label: 'Entregados', value: 'delivered' },
-//     { label: 'No entregados', value: 'notDelivered' },
-//     { label: 'Con deuda', value: 'debt' }
-//   ];
-
-//   dateSortOptions: SelectItem[] = [    // <- nuevas opciones
-//     { label: 'Más recientes', value: 'recent' },
-//     { label: 'Más antiguos', value: 'oldest' }
-//   ];
-
-//   constructor(private api: ApiService) {}
-
-//   ngOnInit(): void {
-//     this.api.getPrestamos().subscribe((res: any) => {
-//       if (res.estatus === 1) {
-//         console.log('Préstamos cargados:', res.data);
-        
-//         // Se asume que el backend devuelve usuario y libro embebidos
-//         this.prestamos = res.data as PrestamoWithRelations[];
-//         this.applyFilters();
-//       } else {
-//         console.error('Error al cargar préstamos:', res.mensaje);
-//       }
-//     });
-//   }
-
-//   onSearchChange(event: any): void {
-//     clearTimeout(this.searchTimeout);
-//     this.searchTimeout = setTimeout(() => this.applyFilters(), 500);
-//   }
-
-//   onFilterChange(mode: string): void {
-//     this.filterMode = mode;
-//     this.applyFilters();
-//   }
-
-//   applyFilters(): void {
-//     let temp = [...this.prestamos];
-
-//     // 1) Filtrar por estado
-//     if (this.filterMode === 'delivered') {
-//       temp = temp.filter(p => p.devuelto === 1);
-//     } else if (this.filterMode === 'notDelivered') {
-//       temp = temp.filter(p => p.devuelto === 0);
-//     } else if (this.filterMode === 'debt') {
-//       temp = temp.filter(p => (p.multa ?? 0) > 0);
-//     }
-
-//     // 2) Buscar por ID, nombre o correo
-//     const term = this.searchTerm.trim().toLowerCase();
-//     if (term) {
-//       temp = temp.filter(p =>
-//         p.idPrestamo.toString().includes(term) ||
-//         `${p.usuario.nombreUsr} ${p.usuario.apellidoP}`.toLowerCase().includes(term) ||
-//         p.usuario.correoUsr.toLowerCase().includes(term)
-//       );
-//     }
-
-//     temp.sort((a, b) => {
-//       const da = new Date(a.fechaPrestamo).getTime();
-//       const db = new Date(b.fechaPrestamo).getTime();
-//       return this.dateSortMode === 'recent' ? db - da : da - db;
-//     });
-
-//     this.filteredPrestamos = temp;
-//   }
-// }
 import { Component, OnInit } from '@angular/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ApiService } from '../../../services/laravel.service';
@@ -179,6 +76,8 @@ export class ListaPrestamosComponent implements OnInit {
   loadingIds = new Set<number>();
   items: MenuItem[] = [];
   loading = true;
+  reservasActivas: any[] = [];
+
 
   estadoOptions = [
     { label: 'Entregado', value: 'entregado' as EstadoKey },
@@ -207,6 +106,8 @@ export class ListaPrestamosComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargarPrestamos();
+    this.cargarReservas();
+
     this.items = [
             {
                 label: 'Nuevo préstamo',
@@ -301,19 +202,39 @@ export class ListaPrestamosComponent implements OnInit {
     });
   }
 
+   private cargarReservas(): void {
+    this.api.getReservas().subscribe({
+      next: (res: any) => {
+        if (res?.estatus === 1 && Array.isArray(res.data)) {
+          this.reservasActivas = res.data.filter(
+            (r: any) => r.estado === 'pendiente' || r.estado === 'notificada'
+          );
+        }
+      },
+      error: () => {
+        this.reservasActivas = [];
+      }
+    });
+  }
+
   private pagarMulta(row: PrestamoRow) {
     this.loadingIds.add(row.idPrestamo);
     this.api.pagarMulta(row.idPrestamo).subscribe({
-      next: () => {
+      next: (res: any) => {
         row.multa = 0;
         row.multaFlag = 0;
         if (row.devuelto === 0) {
+          row.devuelto = 1;
           row.estadoKey = 'entregado';
           row.estadoLabel = this.estadoLabel(row.estadoKey);
           row.estadoSeverity = this.estadoSeverity(row.estadoKey);
-          this.router.navigate(['/admin/detalles-prestamo', row.idPrestamo]);
         }
-        this.toast.add({ severity: 'success', summary: 'Listo', detail: `Multa pagada del préstamo #${row.idPrestamo}.` });
+        this.cargarReservas();
+        this.toast.add({
+          severity: 'success',
+          summary: 'Listo',
+          detail: res?.mensaje || `Multa pagada y préstamo #${row.idPrestamo} devuelto.`
+        });
       },
       error: () => {
         this.toast.add({ severity: 'error', summary: 'Error', detail: 'No se pudo pagar la multa.' });
@@ -321,6 +242,7 @@ export class ListaPrestamosComponent implements OnInit {
       complete: () => this.loadingIds.delete(row.idPrestamo)
     });
   }
+
 
   confirmMarcarDevuelto(row: PrestamoRow) {
     if (row.devuelto === 1 || row.multa > 0) return;

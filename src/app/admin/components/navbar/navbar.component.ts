@@ -1,10 +1,9 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, NgZone  } from '@angular/core';
+import { Component, OnInit, OnDestroy,  ChangeDetectorRef, NgZone  } from '@angular/core';
 import { LocalstorageService } from '../../../localstorage.service';
 import { HttpLaravelService } from '../../../acceso/services/http.service';
 import { MessageService } from 'primeng/api';
 import { Router } from '@angular/router';
 import { AnimationOptions } from 'ngx-lottie';
-import { AnimationItem } from 'lottie-web';
 import { interval, Subscription } from 'rxjs';
 
 
@@ -71,8 +70,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   }
 
-  ngOnDestroy() {
-    this.sub.unsubscribe();
+ ngOnDestroy() {
+    this.sub?.unsubscribe();
   }
 
 
@@ -121,41 +120,43 @@ export class NavbarComponent implements OnInit, OnDestroy {
            this.router.url.includes('/admin/crear-usuario');
   }
 
+
   logout() {
-  this.logoutInProgress = true;
+    this.logoutInProgress = true;
 
-  this.httpService.logout().subscribe({
-    next: (res: any) => {
-      const msg = res.message || 'Sesión cerrada';
-      this.localStorage.clean();
-      this.user = null; 
+    this.httpService.logout().subscribe({
+      next: (res: any) => {
+        const msg = res.message || 'Sesión cerrada';
+        this.localStorage.clean();
+        this.user = null;
 
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Logout',
-        detail: msg,
-      });
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Logout',
+          detail: msg,
+        });
 
-      this.logoutInProgress = false;
-this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
-  this.router.navigate([this.router.url]);
-});
-    },
-    error: (err) => {
-      this.localStorage.clean();
-      this.user = null;  
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Logout exitoso',
-        detail: 'Tu sesión local ha sido cerrada.',
-      });
+        this.logoutInProgress = false;
+        this.router.navigate(['/login']);
+      },
+      error: () => {
+        this.localStorage.clean();
+        this.user = null;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Logout exitoso',
+          detail: 'Tu sesión local ha sido cerrada.',
+        });
 
-      this.logoutInProgress = false;
-      location.reload(); // Refresca la página actual
-    }
-  });
-}
+        this.logoutInProgress = false;
+        this.router.navigate(['/login']);
+      }
+    });
+  }
 
+  esBibliotecario(): boolean {
+    return Number(this.user?.idTipoUsr) === 1;
+  }
 
 
 }

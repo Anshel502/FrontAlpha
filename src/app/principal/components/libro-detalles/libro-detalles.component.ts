@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit } from '@angular/core';
 import { ApiService } from '../../../services/laravel.service';
 import { Libro, Genero  } from '../../../../models/alphaSystem.models';
 import { ActivatedRoute } from '@angular/router';
@@ -40,7 +40,15 @@ export class LibroDetallesComponent implements OnInit {
   showPreviewDialog = false;
   previewUrl: string | null = null;
   mostrarPreview = false;
-  
+    resenas: any[] = [];
+  promedioResenas = 0;
+  totalResenas = 0;
+  nuevaCalificacion = 5;
+  nuevoComentario = '';
+  enviandoResena = false;
+  reservandoLibro = false;
+  usuarioActualId: number | null = null;
+
 
 
   // configuración Lottie
@@ -110,6 +118,13 @@ export class LibroDetallesComponent implements OnInit {
     this.loadBook(isbn);
   });
     
+      const rawUser = this.localStorage.getItem('userData');
+    if (rawUser) {
+      try {
+        this.usuarioActualId = JSON.parse(rawUser)?.idUsr ?? null;
+      } catch {}
+    }
+
 
     // 2) Traer datos del libro
     /*this.api.getLibro(isbn)
@@ -189,6 +204,9 @@ private loadBook(isbn: string) {
         this.fetchInfoGoogle(this.libro.titulo, this.libro.autor);
         
         this.loadRelated(this.libro.idGenero, this.libro.autor);
+        
+        this.fetchResenas(this.libro.isbn);
+
       },
       error: err => console.error('Error cargando el libro:', err)
     });
@@ -320,5 +338,91 @@ abrirConfirmacionGoogle(event: Event) {
     },
   });
 }
+  puedeReservarOResenar(): boolean {
+    return !!(localStorage.getItem('accessToken') || localStorage.getItem('token')) && this.api.tieneRol(['bibliotecario', 'usuario']);
+  }
+
+  reservarLibro(): void {
+    if (!this.libro || this.reservandoLibro) return;
+    this.reservandoLibro = true;
+
+    this.api.crearReserva(this.libro.isbn)
+      .pipe(finalize(() => (this.reservandoLibro = false)))
+      .subscribe({
+        next: (res: any) => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Libro apartado',
+            detail: res.mensaje || 'Te notificaremos cuando el libro sea devuelto.'
+          });
+        },
+        error: (err) => {
+          this.messageService.add({
+            severity: 'warn',
+            summary: 'No se pudo reservar',
+            detail: err?.error?.mensaje || 'Ya tienes una reserva activa o ocurrió un error.'
+          });
+        }
+      });
+  }
+
+  fetchResenas(isbn: string): void {
+    this.api.getResenasLibro(isbn).subscribe({
+      next: (res: any) => {
+        if (res.estatus === 1) {
+          this.resenas = res.data ?? [];
+          this.promedioResenas = res.promedio ?? 0;
+          this.totalResenas = res.total ?? 0;
+        }
+      },
+      error: (err) => console.error('Error cargando reseñas:', err)
+    });
+  }
+
+  enviarResena(): void {
+    if (!this.libro || !this.nuevoComentario.trim() || this.enviandoResena) return;
+    this.enviandoResena = true;
+
+    this.api.guardarResena(this.libro.isbn, this.nuevaCalificacion, this.nuevoComentario.trim())
+      .pipe(finalize(() => (this.enviandoResena = false)))
+      .subscribe({
+        next: (res: any) => {
+          if (res.estatus === 1) {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Reseña publicada',
+              detail: 'Tu calificación y comentario se guardaron.'
+            });
+            this.nuevoComentario = '';
+            this.fetchResenas(this.libro!.isbn);
+          }
+        },
+        error: (err) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: err?.error?.mensaje || 'No se pudo guardar la reseña.'
+          });
+        }
+      });
+  }
+
+  puedeBorrarResena(resena: any): boolean {
+    return this.api.tieneRol(['bibliotecario']) || resena.idUsuario === this.usuarioActualId;
+  }
+
+  borrarResena(idResena: number): void {
+    if (!this.libro) return;
+    this.api.eliminarResena(idResena).subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'info',
+          summary: 'Eliminada',
+          detail: 'La reseña fue eliminada.'
+        });
+        this.fetchResenas(this.libro!.isbn);
+      }
+    });
+  }
 
 }

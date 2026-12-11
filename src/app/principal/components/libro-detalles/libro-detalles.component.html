@@ -1,45 +1,6 @@
-<!-- 
-<div *ngIf="loading" class="spinner-overlay">
-  <ng-lottie [options]="options" class="spinner"></ng-lottie>
-</div>
-
-<ng-container *ngIf="!loading && libro">
-  <div class="book-details">
-    <img
-      [src]="ruta + libro.fotoUsr"
-      [alt]="libro.titulo"
-      class="cover"
-    />
-    <h2>{{ libro.titulo }}</h2>
-    <p><strong>Autor:</strong> {{ libro.autor }}</p>
-    <p><strong>Editorial:</strong> {{ libro.editorial }}</p>
-    <p><strong>Año:</strong> {{ libro.anioPubli }}</p>
-    <p><strong>Edición:</strong> {{ libro.edicion }}</p>
-    <p><strong>Cantidad:</strong> {{ libro.cantidad }}</p>
-    <p><strong>Género:</strong> {{ generoNombre }}</p>
-    <div *ngIf="calificacionLibro !== null && paginasLibro !== null" class="info-google">
-  <p>⭐ Calificación: {{ calificacionLibro }} / 5</p>
-  <p>📄 Páginas: {{ paginasLibro }}</p>
-</div>
-<div class="">
-    <p-rating [(ngModel)]="calificacionLibro" [readonly]="true" />
-</div>
-
-    <h3>Sinopsis</h3>
-
-<div *ngIf="sinopsisLoading" class="sinopsis-loader">
-  <ng-lottie [options]="options1" class="loader-ai"></ng-lottie>
-</div>
-
-<p *ngIf="!sinopsisLoading">{{ sinopsis }}</p>
-  </div>
-</ng-container> -->
+﻿
 <div class="prin">
-  <!-- <div class="opcion">
-    <div class="boton">
-        <span> < </span>
-    </div>
-</div> -->
+ 
   <div class="cuerpo">
     <div *ngIf="loading" class="spinner-overlay">
       <ng-lottie [options]="options" class="spinner"></ng-lottie>
@@ -102,16 +63,25 @@
                     </ng-template>
                   </div>
                 </div>
-                <div class="calificacion">
-                  <div class="cali">
+
+                                <div class="calificacion">
+                  <div class="cali" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <span *ngIf="libro.cantidad > 0" class="disponible"
-                      >Hay existencias</span
+                      >Hay existencias ({{ libro.cantidad }})</span
                     >
                     <span *ngIf="!libro.cantidad" class="Nodisponible"
                       >No hay existencias</span
                     >
+                    <button
+                      *ngIf="(!libro.cantidad || libro.cantidad <= 0) && puedeReservarOResenar()"
+                      (click)="reservarLibro()"
+                      [disabled]="reservandoLibro"
+                      style="background: #f59e0b; color: #111; border: none; padding: 6px 14px; border-radius: 20px; font-weight: 600; cursor: pointer;">
+                      {{ reservandoLibro ? 'Apartando...' : 'Apartar libro' }}
+                    </button>
                   </div>
                 </div>
+
                 <div class="calificacion">
                   <!-- <div class="cali">
                     <svg
@@ -297,10 +267,74 @@
                   <img [src]="iconoOpenAi" alt="OpenAI" />
                 </div>
               </div>
+              </div>
+            <div class="resenas-box" style="margin-top: 24px; padding: 18px; border-radius: 14px; background: rgba(0, 0, 0, 0.04); color: #1f2937;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h3 style="margin: 0; font-size: 1.15rem;">Reseñas de lectores</h3>
+                <span style="background: #f59e0b; color: #111; padding: 4px 12px; border-radius: 20px; font-weight: bold;">
+                  ★ {{ promedioResenas }} / 5 ({{ totalResenas }})
+                </span>
+              </div>
+
+              <div *ngIf="puedeReservarOResenar()" style="margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.12);">
+                <div style="margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                  <span>Tu calificación:</span>
+                  <button
+                    *ngFor="let star of [1, 2, 3, 4, 5]"
+                    type="button"
+                    (click)="nuevaCalificacion = star"
+                    [style.color]="star <= nuevaCalificacion ? '#facc15' : '#64748b'"
+                    style="background: transparent; border: none; font-size: 1.4rem; cursor: pointer; padding: 0 2px;">
+                    ★
+                  </button>
+                </div>
+
+                <textarea
+                  rows="2"
+                  placeholder="Escribe tu opinión sobre este libro..."
+                  [value]="nuevoComentario"
+                  (input)="nuevoComentario = $any($event.target).value"
+                  style="width: 100%; border-radius: 8px; padding: 10px; border: 1px solid #475569; background: #1e293b; color: #fff; margin-bottom: 8px;">
+                </textarea>
+
+                <button
+                  type="button"
+                  (click)="enviarResena()"
+                  [disabled]="enviandoResena || !nuevoComentario.trim()"
+                  style="background: #2563eb; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                  {{ enviandoResena ? 'Guardando...' : 'Publicar reseña' }}
+                </button>
+              </div>
+
+              <!-- Lista de reseñas -->
+              <div *ngIf="resenas.length === 0" style="opacity: 0.75; font-size: 0.9rem;">
+                Aún no hay reseñas para este libro. ¡Sé el primero en opinar!
+              </div>
+
+              <div *ngFor="let r of resenas" style="padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08);">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <strong>{{ r.usuario?.nombreUsr }} {{ r.usuario?.apellidoP }}</strong>
+                  <div>
+                    <span style="color: #facc15; margin-right: 10px;">
+                      {{ '★'.repeat(r.calificacion) }}{{ '☆'.repeat(5 - r.calificacion) }}
+                    </span>
+                    <button
+                      *ngIf="puedeBorrarResena(r)"
+                      (click)="borrarResena(r.idResena)"
+                      style="background: #dc2626; color: #fff; border: none; border-radius: 6px; padding: 2px 8px; font-size: 0.75rem; cursor: pointer;">
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
+                <p style="margin: 6px 0 2px; font-size: 0.95rem;">{{ r.comentario }}</p>
+                <small style="opacity: 0.6;">{{ r.created_at | date:'dd/MM/yyyy' }}</small>
+              </div>
+            </div>
+
             </div>
           </div>
         </div>
-      </div>
+      
     </ng-container>
   </div>
   <div *ngIf="!loading && libro" class="relacionado">
